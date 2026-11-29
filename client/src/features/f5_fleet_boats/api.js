@@ -25,3 +25,15 @@ export async function getFleetSummary(period = 'month') {
 export async function getFleetBoat(boatId, period = 'month') {
   return apiFetch(`/fleet/boats/${boatId}?period=${period}`)
 }
+
+// CHG-002 reward rates (ADMIN)
+export async function getRewardRates() {
+  return apiFetch('/admin/reward-rates')
+}
+
+export async function addRewardRate(rate) {
+  return apiFetch('/admin/reward-rates', {
+    method: 'POST',
+    body: rate,
+  })
+}
