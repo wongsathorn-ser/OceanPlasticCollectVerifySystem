@@ -31,6 +31,7 @@ export const NAV_BY_ROLE = {
     { to: '/admin/users', label: 'Users' },
     { to: '/admin/boats', label: 'Boats' },
     { to: '/admin/reward-rates', label: 'Reward rates' }, // CHG-002
+    { to: '/admin/landing-sites', label: 'Landing sites' }, // CHG-004
     { to: '/profile', label: 'Profile' },
   ],
 }

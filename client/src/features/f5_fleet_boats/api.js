@@ -37,3 +37,22 @@ export async function addRewardRate(rate) {
     body: rate,
   })
 }
+
+// CHG-004 landing sites (ADMIN)
+export async function getLandingSites() {
+  return apiFetch('/admin/landing-sites')
+}
+
+export async function addLandingSite(site) {
+  return apiFetch('/admin/landing-sites', {
+    method: 'POST',
+    body: site,
+  })
+}
+
+export async function updateLandingSite(siteId, changes) {
+  return apiFetch(`/admin/landing-sites/${siteId}`, {
+    method: 'PATCH',
+    body: changes,
+  })
+}

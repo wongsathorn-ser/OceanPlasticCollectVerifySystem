@@ -5,6 +5,7 @@ import AddBoatPage from './pages/AddBoatPage.jsx'
 import BoatPerformancePage from './pages/BoatPerformancePage.jsx'
 import BoatsPage from './pages/BoatsPage.jsx'
 import FleetOverviewPage from './pages/FleetOverviewPage.jsx'
+import LandingSitesPage from './pages/LandingSitesPage.jsx'
 import RewardRatesPage from './pages/RewardRatesPage.jsx'
 
 // Signed-in pages (inside the side-navigation layout)
@@ -14,4 +15,5 @@ export const appRoutes = [
   { path: '/admin/boats', element: <BoatsPage />, roles: ['ADMIN'] },
   { path: '/admin/boats/new', element: <AddBoatPage />, roles: ['ADMIN'] },
   { path: '/admin/reward-rates', element: <RewardRatesPage />, roles: ['ADMIN'] }, // CHG-002
+  { path: '/admin/landing-sites', element: <LandingSitesPage />, roles: ['ADMIN'] }, // CHG-004
 ]
