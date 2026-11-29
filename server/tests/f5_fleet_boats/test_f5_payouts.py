@@ -1,11 +1,22 @@
 """CHG-002: total payout per boat on the sponsor fleet overview (GET /api/fleet/summary)."""
 
+import pytest
+from fastapi.testclient import TestClient
 from sqlmodel import select
 
 from app.core.clock import utc_now
 from app.features.f1_accounts.models import User
 from app.features.f2_record_collection.models import Record, make_record_number
 from app.features.f5_fleet_boats.models import Boat
+from app.main import app
+
+
+@pytest.fixture
+def sponsor():
+    """Signed in as the sponsor (the fleet overview is SPONSOR_MANAGEMENT only)."""
+    client = TestClient(app, base_url="https://testserver")
+    client.post("/api/auth/login", json={"username": "smendes", "password": "password123"})
+    return client
 
 
 def add_record(db, boat, weight, material, status):
@@ -18,7 +29,7 @@ def add_record(db, boat, weight, material, status):
     db.commit()
 
 
-def test_payout_per_boat_counts_only_verified_records(client, db):
+def test_payout_per_boat_counts_only_verified_records(sponsor, db):
     boat = Boat(code="PAY-1", name="Payout Boat", capacity_kg=500)
     db.add(boat)
     db.commit()
@@ -28,7 +39,7 @@ def test_payout_per_boat_counts_only_verified_records(client, db):
     add_record(db, boat, 50, "PET_BOTTLES", "PENDING")        # not paid yet
     add_record(db, boat, 50, "PET_BOTTLES", "REJECTED")       # earns nothing
 
-    data = client.get("/api/fleet/summary", params={"period": "month"}).json()
+    data = sponsor.get("/api/fleet/summary", params={"period": "month"}).json()
     row = next(b for b in data["boats_by_verified"] if b["code"] == "PAY-1")
     assert row["payout_thb"] == 160
     assert data["total_payout_thb"] == round(sum(b["payout_thb"] for b in data["boats_by_verified"]), 2)

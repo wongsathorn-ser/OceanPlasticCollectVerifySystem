@@ -2,12 +2,18 @@
 
 Fleet & boats API backed by PostgreSQL through SQLModel.
 
+Who may call what (spec section 3, checked with F1's dependencies):
+    GET   /boats                 any signed-in user (crews pick a boat in F2)
+    POST  /boats, PATCH /boats   ADMIN
+    GET   /fleet/*               SPONSOR_MANAGEMENT
+
 Owner: Natthachaimongkol Chayopathum
 """
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.core.database import SessionDep
+from app.features.f1_accounts.dependencies import CurrentUser, require_role
 
 from .schemas import (
     BoatCreate,
@@ -33,12 +39,12 @@ router = APIRouter(
 
 
 @router.get("/boats", response_model=list[BoatOut])
-def list_boats(db: SessionDep):
+def list_boats(db: SessionDep, user: CurrentUser):  # CurrentUser -> 401 when not signed in
     """Return all boats."""
     return get_boats(db)
 
 
-@router.post("/boats", response_model=BoatOut, status_code=201)
+@router.post("/boats", response_model=BoatOut, status_code=201, dependencies=[Depends(require_role("ADMIN"))])
 def add_boat(boat: BoatCreate, db: SessionDep):
     """Create a new boat."""
     created = create_boat(
@@ -55,7 +61,7 @@ def add_boat(boat: BoatCreate, db: SessionDep):
     return created
 
 
-@router.patch("/boats/{boat_id}", response_model=BoatOut)
+@router.patch("/boats/{boat_id}", response_model=BoatOut, dependencies=[Depends(require_role("ADMIN"))])
 def edit_boat(
     boat_id: int,
     boat: BoatUpdate,
@@ -77,7 +83,11 @@ def edit_boat(
     return updated
 
 
-@router.get("/fleet/summary", response_model=FleetSummaryOut)
+@router.get(
+    "/fleet/summary",
+    response_model=FleetSummaryOut,
+    dependencies=[Depends(require_role("SPONSOR_MANAGEMENT"))],
+)
 def fleet_summary(
     db: SessionDep,
     period: str = Query(default="month"),
@@ -107,6 +117,7 @@ def fleet_summary(
 @router.get(
     "/fleet/boats/{boat_id}",
     response_model=BoatPerformanceOut,
+    dependencies=[Depends(require_role("SPONSOR_MANAGEMENT"))],
 )
 def fleet_boat(
     boat_id: int,
