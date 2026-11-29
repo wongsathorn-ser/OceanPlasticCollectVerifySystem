@@ -155,6 +155,13 @@ export default function ReviewRecordPage() {
           This record has already been decided: <strong>{record.status}</strong>.
           {record.reviewedBy && <span> Reviewer: {record.reviewedBy}.</span>}
           {record.reason && <span> Reason: {record.reason}</span>}
+          {/* CHG-003: verified by the rule, not a person */}
+          {record.autoVerified && (
+            <p className="mt-2">
+              <strong>Auto-verified.</strong> Rule: {record.verifiedRule}
+              {record.spotCheck && !record.spotCheckedAt && ' · Waiting for a spot-check.'}
+            </p>
+          )}
         </div>
       )}
 
@@ -188,6 +195,30 @@ export default function ReviewRecordPage() {
                 <p className="mt-5 max-w-sm text-sm text-[#c2dfe2]">
                   No photo is attached to this temporary sample record.
                 </p>
+              </div>
+            )}
+
+            {/* CHG-004: second photo - the plastic before weighing */}
+            {record.plasticPhotoUrl && (
+              <div className="mt-5">
+                <h3 className="mb-2 text-sm font-semibold text-[#294a52]">Plastic before weighing</h3>
+                <img
+                  src={record.plasticPhotoUrl}
+                  alt={`Plastic before weighing for ${record.recordNumber}`}
+                  className="max-h-[360px] w-full rounded-lg bg-[#0a3037] object-contain"
+                />
+              </div>
+            )}
+
+            {/* CHG-004: evidence warnings - check these before verifying */}
+            {record.flags?.length > 0 && (
+              <div role="note" className="mt-5 rounded-lg border border-[#f0d39a] bg-[#fff7e6] p-4 text-sm text-[#7a4b00]">
+                <p className="font-semibold">Evidence warnings - check before deciding</p>
+                <ul className="mt-1 list-disc pl-5">
+                  {record.flags.map((flag) => (
+                    <li key={flag}>{flag}</li>
+                  ))}
+                </ul>
               </div>
             )}
           </div>

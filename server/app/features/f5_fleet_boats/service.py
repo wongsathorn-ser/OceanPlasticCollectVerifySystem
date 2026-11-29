@@ -5,12 +5,13 @@ Fleet and boat data is stored in PostgreSQL through SQLModel.
 Owner: Natthachaimongkol Chayopathum
 """
 
+from fastapi import HTTPException
 from sqlmodel import Session, select
 
-from app.core.clock import thailand_month_start, thailand_year_start
+from app.core.clock import thailand_month_start, thailand_year_start, to_thailand, utc_now
 from app.core.rewards import boat_payouts
-from app.features.f2_record_collection.models import Record
-from app.features.f5_fleet_boats.models import Boat
+from app.features.f2_record_collection.models import MATERIALS, Record
+from app.features.f5_fleet_boats.models import Boat, LandingSite, RewardRate
 
 
 def _period_start(period: str):
@@ -326,3 +327,96 @@ def get_boat_performance(
         "material_breakdown": material_breakdown,
         "recent_records": recent_records,
     }
+
+
+# ---------- CHG-002 reward rates (admin) ----------
+
+def list_reward_rates(db: Session) -> list[dict]:
+    """All rates, newest first per material. `current` marks the rate valid today (Thailand)."""
+    today = to_thailand(utc_now()).date()
+    rates = db.exec(select(RewardRate).order_by(RewardRate.material, RewardRate.valid_from.desc())).all()
+    current_ids = set()
+    for material in MATERIALS:
+        valid = [r for r in rates if r.material == material and r.valid_from <= today]
+        if valid:
+            current_ids.add(max(valid, key=lambda r: r.valid_from).id)
+    return [{**rate.model_dump(), "current": rate.id in current_ids} for rate in rates]
+
+
+def add_reward_rate(db: Session, rate_in, admin_id: int) -> dict:
+    """Add a new rate. Rules:
+    - material must be one of MATERIALS, rate > 0 (schema)
+    - valid_from must be today or later: a past date would change rewards
+      that crews have already seen for verified records
+    - only one rate per material and date (409)
+    """
+    if rate_in.material not in MATERIALS:
+        raise HTTPException(status_code=400, detail="Choose a valid material.")
+    today = to_thailand(utc_now()).date()
+    if rate_in.valid_from < today:
+        raise HTTPException(status_code=400, detail="A new rate must start today or later.")
+    existing = db.exec(
+        select(RewardRate).where(RewardRate.material == rate_in.material, RewardRate.valid_from == rate_in.valid_from)
+    ).first()
+    if existing:
+        raise HTTPException(status_code=409, detail="This material already has a rate starting on that date.")
+    rate = RewardRate(
+        material=rate_in.material,
+        rate_thb_per_kg=rate_in.rate_thb_per_kg,
+        valid_from=rate_in.valid_from,
+        created_by=admin_id,
+    )
+    db.add(rate)
+    db.commit()
+    db.refresh(rate)
+    return next(r for r in list_reward_rates(db) if r["id"] == rate.id)
+
+
+# ---------- CHG-004 landing sites (admin) ----------
+
+SITE_KINDS = ("PIER", "PORT")
+
+
+def _site_out(db: Session, site: LandingSite) -> dict:
+    records = db.exec(select(Record.id).where(Record.landing_site_id == site.id)).all()
+    return {**site.model_dump(include={"id", "name", "kind", "latitude", "longitude", "active"}), "records": len(records)}
+
+
+def _check_site(db: Session, name: str | None, kind: str | None, site_id: int | None = None) -> None:
+    if kind is not None and kind not in SITE_KINDS:
+        raise HTTPException(status_code=400, detail="Kind must be PIER or PORT.")
+    if name is not None:
+        same = db.exec(select(LandingSite).where(LandingSite.name == name.strip())).first()
+        if same and same.id != site_id:
+            raise HTTPException(status_code=409, detail="A landing site with this name already exists.")
+
+
+def list_landing_sites(db: Session) -> list[dict]:
+    """All sites, active first, then by name."""
+    sites = db.exec(select(LandingSite).order_by(LandingSite.active.desc(), LandingSite.name)).all()
+    return [_site_out(db, site) for site in sites]
+
+
+def add_landing_site(db: Session, site_in) -> dict:
+    _check_site(db, site_in.name, site_in.kind)
+    site = LandingSite(**site_in.model_dump())
+    site.name = site.name.strip()
+    db.add(site)
+    db.commit()
+    db.refresh(site)
+    return _site_out(db, site)
+
+
+def update_landing_site(db: Session, site_id: int, changes) -> dict:
+    """Edit or turn a site on/off. Sites are never deleted, so old records keep their site."""
+    site = db.get(LandingSite, site_id)
+    if site is None:
+        raise HTTPException(status_code=404, detail="Landing site not found.")
+    data = changes.model_dump(exclude_unset=True)
+    _check_site(db, data.get("name"), data.get("kind"), site_id)
+    for key, value in data.items():
+        setattr(site, key, value.strip() if key == "name" else value)
+    db.add(site)
+    db.commit()
+    db.refresh(site)
+    return _site_out(db, site)

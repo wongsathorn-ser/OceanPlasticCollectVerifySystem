@@ -1,13 +1,13 @@
 # Change requests from the sponsor (18 Nov 2026)
 
-Status: **approved, in progress.** The schema update for CHG-002/003/004 is done (decision D13, 25 Nov): all new tables and columns below exist, with demo data. The rules and screens are still to build. After pulling the schema update, everyone runs `docker compose down -v` and `docker compose up --build` once.
+Status: **all four changes done (29 Nov 2026).** The schema update for CHG-002/003/004 is done (decision D13, 25 Nov): all new tables and columns below exist, with demo data. After pulling, run `docker compose down -v` and `docker compose up --build` once to get the new tables.
 
 | ID | Change | Main owners | Status |
 |---|---|---|---|
-| CHG-001 | Thai and Burmese on crew screens | PM (helper, switcher), F1, F2, F3 | language context + switcher done; F1 screens and crew menu translated. **F2, F3: use `t()`** |
-| CHG-002 | Crew reward per verified kg | PM (helpers), F3, F5 (+ rates admin) | rules done in `app/core/rewards.py`; **crew home earnings done** (`GET /api/me/earnings`, 27 Nov). **F5: payout per boat + rates admin; F4: reverse** |
-| CHG-003 | Auto-verification for low-risk records | PM (helpers), F4, F2, F3 | rules done in `app/core/auto_verify.py`. **F2: call after save; F4: spot-check tab + reverse; F3: show label** |
-| CHG-004 | Stronger evidence (2 photos, landing site, duplicate photo) | PM (helpers), F2, F5 (landing sites admin) | checks done in `app/core/evidence.py`. **F2: two photos + call checks; F5: landing sites admin** |
+| CHG-001 | Thai and Burmese on crew screens | PM (helper, switcher), F1, F2, F3 | **Done** (29 Nov): shared language switcher; all crew screens translated; Thai and Burmese complete |
+| CHG-002 | Crew reward per verified kg | PM, F3, F4, F5 | **Done** (29 Nov): admin reward rates (API + screen), crew home earnings, payout per boat, reverse a verified record |
+| CHG-003 | Auto-verification for low-risk records | PM, F2, F4 | **Done** (29 Nov): rule runs on save, "Auto-verified" + rule shown, spot-check tab (confirm / reject → boat blocked 30 days) |
+| CHG-004 | Stronger evidence (2 photos, landing site, duplicate photo) | PM, F2, F5 | **Done** (29 Nov): two photos + GPS, 100 m check, duplicate-photo flag, admin landing sites (API + screen), both photos and flags on record detail and review |
 
 ## Ready-made helpers (26 Nov) - call these, do not rewrite the rules
 

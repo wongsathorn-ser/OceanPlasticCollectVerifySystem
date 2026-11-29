@@ -7,7 +7,16 @@ const reasons = [
   'Other',
 ]
 
-export default function RejectDialog({ open, onClose, onSubmit, submitting = false }) {
+export default function RejectDialog({
+  open,
+  onClose,
+  onSubmit,
+  submitting = false,
+  // optional texts so the dialog can be reused for spot-checks and reversals (CHG-002/003)
+  title = 'Reject this record?',
+  description = 'Select a reason and add a note explaining the decision. This decision is final.',
+  submitLabel = 'Reject record',
+}) {
   const [selectedReason, setSelectedReason] = useState('')
   const [note, setNote] = useState('')
 
@@ -42,10 +51,10 @@ export default function RejectDialog({ open, onClose, onSubmit, submitting = fal
             Decision required
           </p>
           <h2 id="reject-dialog-title" className="mt-1 text-xl font-bold text-[#123b44]">
-            Reject this record?
+            {title}
           </h2>
           <p className="mt-2 text-sm text-[#61777d]">
-            Select a reason and add a note explaining the decision. This decision is final.
+            {description}
           </p>
 
           <fieldset className="mt-5">
@@ -108,7 +117,7 @@ export default function RejectDialog({ open, onClose, onSubmit, submitting = fal
               disabled={!canSubmit}
               className="rounded-md bg-[#b23a32] px-4 py-2 text-sm font-semibold text-white hover:bg-[#922f29] disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {submitting ? 'Rejecting…' : 'Reject record'}
+              {submitting ? 'Saving…' : submitLabel}
             </button>
           </div>
         </form>
