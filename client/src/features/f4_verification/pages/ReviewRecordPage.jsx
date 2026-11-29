@@ -155,6 +155,13 @@ export default function ReviewRecordPage() {
           This record has already been decided: <strong>{record.status}</strong>.
           {record.reviewedBy && <span> Reviewer: {record.reviewedBy}.</span>}
           {record.reason && <span> Reason: {record.reason}</span>}
+          {/* CHG-003: verified by the rule, not a person */}
+          {record.autoVerified && (
+            <p className="mt-2">
+              <strong>Auto-verified.</strong> Rule: {record.verifiedRule}
+              {record.spotCheck && !record.spotCheckedAt && ' · Waiting for a spot-check.'}
+            </p>
+          )}
         </div>
       )}
 

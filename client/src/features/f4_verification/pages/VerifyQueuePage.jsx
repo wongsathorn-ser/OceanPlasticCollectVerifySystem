@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { getVerificationQueue } from '../api.js'
+import VerifyTabs from '../components/VerifyTabs.jsx'
 
 function formatDate(value) {
   return new Date(value).toLocaleString([], {
@@ -48,21 +49,7 @@ export default function VerifyQueuePage() {
           </p>
         </div>
 
-        <div className="flex rounded-lg border border-[#d5e0e3] bg-white p-1 text-sm">
-          <Link
-            to="/verify"
-            aria-current="page"
-            className="rounded-md bg-[#0c6e80] px-4 py-2 font-semibold text-white"
-          >
-            To verify
-          </Link>
-          <Link
-            to="/verify/history"
-            className="rounded-md px-4 py-2 font-semibold text-[#42616a] hover:bg-[#edf4f5]"
-          >
-            Verified
-          </Link>
-        </div>
+        <VerifyTabs current="queue" />
       </div>
 
       <div className="mt-6 grid gap-3 sm:grid-cols-2">

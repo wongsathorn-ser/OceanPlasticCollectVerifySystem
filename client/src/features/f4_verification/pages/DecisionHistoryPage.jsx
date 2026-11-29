@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router'
-import { getDecisionHistory } from '../api.js'
+import { getDecisionHistory, reverseRecord } from '../api.js'
+import AutoVerifiedTag from '../components/AutoVerifiedTag.jsx'
+import RejectDialog from '../components/RejectDialog.jsx'
+import VerifyTabs from '../components/VerifyTabs.jsx'
 
 function formatDate(value) {
   return value
@@ -28,6 +30,26 @@ export default function DecisionHistoryPage() {
   const [records, setRecords] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [message, setMessage] = useState('')
+  const [reversing, setReversing] = useState(null) // CHG-002/003: record being reversed
+  const [saving, setSaving] = useState(false)
+
+  // CHG-002/003: VERIFIED -> REJECTED with a reason; the crew's reward is reversed too
+  async function handleReverse(reason) {
+    setSaving(true)
+    setMessage('')
+    try {
+      const updated = await reverseRecord(reversing.id, reason)
+      setRecords((current) => current.map((record) => (record.id === updated.id ? updated : record)))
+      setMessage(`${updated.recordNumber} reversed. Its reward is reversed too.`)
+      setReversing(null)
+    } catch (err) {
+      setError(err.detail || 'Could not reverse the record.')
+      setReversing(null)
+    } finally {
+      setSaving(false)
+    }
+  }
 
   useEffect(() => {
     let active = true
@@ -61,22 +83,14 @@ export default function DecisionHistoryPage() {
           </p>
         </div>
 
-        <div className="flex rounded-lg border border-[#d5e0e3] bg-white p-1 text-sm">
-          <Link
-            to="/verify"
-            className="rounded-md px-4 py-2 font-semibold text-[#42616a] hover:bg-[#edf4f5]"
-          >
-            To verify
-          </Link>
-          <Link
-            to="/verify/history"
-            aria-current="page"
-            className="rounded-md bg-[#0c6e80] px-4 py-2 font-semibold text-white"
-          >
-            Verified
-          </Link>
-        </div>
+        <VerifyTabs current="history" />
       </div>
+
+      {message && (
+        <p role="status" className="mt-4 rounded-lg border border-[#bfe3cf] bg-[#e2f4eb] px-4 py-3 text-sm text-[#26724b]">
+          {message}
+        </p>
+      )}
 
       <div className="mt-6 overflow-hidden rounded-xl border border-[#d8e3e6] bg-white">
         <div className="border-b border-[#e5edef] px-5 py-4">
@@ -103,7 +117,7 @@ export default function DecisionHistoryPage() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[850px] text-left text-sm">
+            <table className="w-full min-w-[960px] text-left text-sm">
               <thead className="bg-[#f5f8f9] text-xs uppercase tracking-wide text-[#71858b]">
                 <tr>
                   <th className="px-5 py-3 font-semibold">Record</th>
@@ -113,6 +127,7 @@ export default function DecisionHistoryPage() {
                   <th className="px-5 py-3 font-semibold">Reviewer</th>
                   <th className="px-5 py-3 font-semibold">Reviewed</th>
                   <th className="px-5 py-3 font-semibold">Reason</th>
+                  <th className="px-5 py-3 text-right font-semibold">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#e8eef0]">
@@ -132,13 +147,31 @@ export default function DecisionHistoryPage() {
                       <StatusBadge status={record.status} />
                     </td>
                     <td className="px-5 py-4 text-[#42616a]">
-                      {record.reviewedBy || '—'}
+                      {record.autoVerified ? <AutoVerifiedTag rule={record.verifiedRule} /> : record.reviewedBy || '—'}
                     </td>
                     <td className="px-5 py-4 text-[#42616a]">
                       {formatDate(record.reviewedAt)}
                     </td>
                     <td className="max-w-xs whitespace-normal px-5 py-4 text-[#61777d]">
-                      {record.reason || '—'}
+                      {record.reversedAt ? (
+                        <span>
+                          <span className="font-semibold text-[#a43a31]">Reversed by {record.reversedBy}.</span>{' '}
+                          {record.reversalReason}
+                        </span>
+                      ) : (
+                        record.reason || '—'
+                      )}
+                    </td>
+                    <td className="px-5 py-4 text-right">
+                      {record.status === 'VERIFIED' && (
+                        <button
+                          type="button"
+                          onClick={() => setReversing(record)}
+                          className="rounded-md border border-[#e3b4ae] px-3 py-2 text-xs font-semibold text-[#a43a31] hover:bg-[#fff0ed]"
+                        >
+                          Reverse
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -147,6 +180,16 @@ export default function DecisionHistoryPage() {
           </div>
         )}
       </div>
+      <RejectDialog
+        key={reversing?.id ?? 'none'}
+        open={reversing !== null}
+        onClose={() => setReversing(null)}
+        onSubmit={handleReverse}
+        submitting={saving}
+        title="Reverse this verified record?"
+        description="The record becomes rejected and the crew's reward for it is reversed. Give the reason."
+        submitLabel="Reverse record"
+      />
     </section>
   )
 }
