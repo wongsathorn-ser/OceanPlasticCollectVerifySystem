@@ -11,7 +11,7 @@ from sqlmodel import Session, select
 from app.core.clock import thailand_month_start, thailand_year_start, to_thailand, utc_now
 from app.core.rewards import boat_payouts
 from app.features.f2_record_collection.models import MATERIALS, Record
-from app.features.f5_fleet_boats.models import Boat, RewardRate
+from app.features.f5_fleet_boats.models import Boat, LandingSite, RewardRate
 
 
 def _period_start(period: str):
@@ -370,3 +370,53 @@ def add_reward_rate(db: Session, rate_in, admin_id: int) -> dict:
     db.commit()
     db.refresh(rate)
     return next(r for r in list_reward_rates(db) if r["id"] == rate.id)
+
+
+# ---------- CHG-004 landing sites (admin) ----------
+
+SITE_KINDS = ("PIER", "PORT")
+
+
+def _site_out(db: Session, site: LandingSite) -> dict:
+    records = db.exec(select(Record.id).where(Record.landing_site_id == site.id)).all()
+    return {**site.model_dump(include={"id", "name", "kind", "latitude", "longitude", "active"}), "records": len(records)}
+
+
+def _check_site(db: Session, name: str | None, kind: str | None, site_id: int | None = None) -> None:
+    if kind is not None and kind not in SITE_KINDS:
+        raise HTTPException(status_code=400, detail="Kind must be PIER or PORT.")
+    if name is not None:
+        same = db.exec(select(LandingSite).where(LandingSite.name == name.strip())).first()
+        if same and same.id != site_id:
+            raise HTTPException(status_code=409, detail="A landing site with this name already exists.")
+
+
+def list_landing_sites(db: Session) -> list[dict]:
+    """All sites, active first, then by name."""
+    sites = db.exec(select(LandingSite).order_by(LandingSite.active.desc(), LandingSite.name)).all()
+    return [_site_out(db, site) for site in sites]
+
+
+def add_landing_site(db: Session, site_in) -> dict:
+    _check_site(db, site_in.name, site_in.kind)
+    site = LandingSite(**site_in.model_dump())
+    site.name = site.name.strip()
+    db.add(site)
+    db.commit()
+    db.refresh(site)
+    return _site_out(db, site)
+
+
+def update_landing_site(db: Session, site_id: int, changes) -> dict:
+    """Edit or turn a site on/off. Sites are never deleted, so old records keep their site."""
+    site = db.get(LandingSite, site_id)
+    if site is None:
+        raise HTTPException(status_code=404, detail="Landing site not found.")
+    data = changes.model_dump(exclude_unset=True)
+    _check_site(db, data.get("name"), data.get("kind"), site_id)
+    for key, value in data.items():
+        setattr(site, key, value.strip() if key == "name" else value)
+    db.add(site)
+    db.commit()
+    db.refresh(site)
+    return _site_out(db, site)

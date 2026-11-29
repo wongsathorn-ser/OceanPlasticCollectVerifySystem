@@ -8,6 +8,9 @@ Who may call what (spec section 3, checked with F1's dependencies):
     GET   /fleet/*               SPONSOR_MANAGEMENT
     GET   /admin/reward-rates    ADMIN   CHG-002 list rates (current rate marked)
     POST  /admin/reward-rates    ADMIN   CHG-002 add a rate from a date (today or later)
+    GET   /admin/landing-sites   ADMIN   CHG-004 list piers and ports
+    POST  /admin/landing-sites   ADMIN   CHG-004 add a site
+    PATCH /admin/landing-sites/{id}  ADMIN  CHG-004 edit / turn a site on or off
 
 Owner: Natthachaimongkol Chayopathum
 """
@@ -25,6 +28,9 @@ from .schemas import (
     FleetSummaryOut,
     RewardRateIn,
     RewardRateOut,
+    LandingSiteIn,
+    LandingSiteOut,
+    LandingSiteUpdate,
 )
 
 from .service import (
@@ -35,6 +41,9 @@ from .service import (
     get_boat_performance,
     list_reward_rates,
     add_reward_rate,
+    list_landing_sites,
+    add_landing_site,
+    update_landing_site,
 )
 
 
@@ -174,4 +183,37 @@ def get_reward_rates(db: SessionDep):
 def post_reward_rate(rate: RewardRateIn, admin: CurrentUser, db: SessionDep):
     """Add a new rate for one material, valid from a date (today or later)."""
     return add_reward_rate(db, rate, admin.id)
+
+
+# ---------- CHG-004 landing sites (admin) ----------
+
+@router.get(
+    "/admin/landing-sites",
+    response_model=list[LandingSiteOut],
+    dependencies=[Depends(require_role("ADMIN"))],
+)
+def get_landing_sites(db: SessionDep):
+    """All landing sites (active first) with the number of records made at each."""
+    return list_landing_sites(db)
+
+
+@router.post(
+    "/admin/landing-sites",
+    response_model=LandingSiteOut,
+    status_code=201,
+    dependencies=[Depends(require_role("ADMIN"))],
+)
+def post_landing_site(site: LandingSiteIn, db: SessionDep):
+    """Register a new pier or port."""
+    return add_landing_site(db, site)
+
+
+@router.patch(
+    "/admin/landing-sites/{site_id}",
+    response_model=LandingSiteOut,
+    dependencies=[Depends(require_role("ADMIN"))],
+)
+def patch_landing_site(site_id: int, changes: LandingSiteUpdate, db: SessionDep):
+    """Edit a site or turn it off (inactive sites no longer count for the 100 m check)."""
+    return update_landing_site(db, site_id, changes)
 
