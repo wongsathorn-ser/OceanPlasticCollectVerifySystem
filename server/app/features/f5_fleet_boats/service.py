@@ -8,6 +8,7 @@ Owner: Natthachaimongkol Chayopathum
 from sqlmodel import Session, select
 
 from app.core.clock import thailand_month_start, thailand_year_start
+from app.core.rewards import boat_payouts
 from app.features.f2_record_collection.models import Record
 from app.features.f5_fleet_boats.models import Boat
 
@@ -162,6 +163,10 @@ def get_fleet_summary(db: Session, period: str = "month"):
         for record in pending_records
     )
 
+    # CHG-002: payout per boat = rate valid on each record's collection date x weight,
+    # VERIFIED records only (app/core/rewards.py), for the same period as the totals
+    payouts = boat_payouts(db, since=start)
+
     boats_by_verified = []
 
     for boat in boats:
@@ -177,6 +182,7 @@ def get_fleet_summary(db: Session, period: str = "month"):
                 "code": boat.code,
                 "name": boat.name,
                 "verified_kg": boat_verified_kg,
+                "payout_thb": payouts.get(boat.id, 0.0),
             }
         )
 
@@ -215,6 +221,7 @@ def get_fleet_summary(db: Session, period: str = "month"):
         "pending_records": len(pending_records),
         "boats_by_verified": boats_by_verified,
         "material_breakdown": material_breakdown,
+        "total_payout_thb": round(sum(payouts.values()), 2),
     }
 
 

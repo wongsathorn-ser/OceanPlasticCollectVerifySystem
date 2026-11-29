@@ -2,6 +2,11 @@ import { useEffect, useState } from 'react'
 import { getFleetSummary } from '../api.js'
 import { useNavigate } from 'react-router'
 
+// CHG-002: payouts in THB, e.g. 12,480 THB
+function formatThb(amount) {
+  return `${Number(amount ?? 0).toLocaleString('en-US', { maximumFractionDigits: 2 })} THB`
+}
+
 export default function FleetOverviewPage() {
   const navigate = useNavigate()
   const [period, setPeriod] = useState('month')
@@ -89,7 +94,7 @@ export default function FleetOverviewPage() {
 
       <main className="space-y-5 p-8">
 
-        <section className="grid grid-cols-4 overflow-hidden rounded-lg border border-[#dbe6e9] bg-white">
+        <section className="grid grid-cols-5 overflow-hidden rounded-lg border border-[#dbe6e9] bg-white">
           <SummaryCard
             value={`${(data.verified_kg / 1000).toFixed(1)} t`}
             label="VERIFIED"
@@ -108,6 +113,12 @@ export default function FleetOverviewPage() {
           <SummaryCard
             value={data.boats}
             label="BOATS"
+          />
+
+          {/* CHG-002: total paid to crews for verified records in this period */}
+          <SummaryCard
+            value={formatThb(data.total_payout_thb)}
+            label="PAYOUT"
           />
         </section>
 
@@ -136,9 +147,15 @@ export default function FleetOverviewPage() {
                     </p>
                   </div>
 
-                  <p className="text-sm font-bold text-[#123b44]">
-                    {(boat.verified_kg / 1000).toFixed(1)} t
-                  </p>
+                  <div className="text-right">
+                    <p className="text-sm font-bold text-[#123b44]">
+                      {(boat.verified_kg / 1000).toFixed(1)} t
+                    </p>
+                    {/* CHG-002: total payout for this boat */}
+                    <p className="mt-1 text-xs font-semibold text-emerald-700">
+                      {formatThb(boat.payout_thb)}
+                    </p>
+                  </div>
                 </div>
               ))}
             </div>

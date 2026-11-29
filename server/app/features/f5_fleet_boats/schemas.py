@@ -34,6 +34,7 @@ class FleetBoatSummary(BaseModel):
     code: str
     name: str
     verified_kg: float
+    payout_thb: float = 0  # CHG-002: rewards for this boat's VERIFIED records in the period
 
 
 class FleetSummaryOut(BaseModel):
@@ -45,6 +46,7 @@ class FleetSummaryOut(BaseModel):
     boats_by_verified: list[FleetBoatSummary]
     material_breakdown: list[MaterialBreakdownItem]
     pending_records: int
+    total_payout_thb: float = 0  # CHG-002: sum of payout_thb over all boats
 
 
 class RecentRecordOut(BaseModel):
