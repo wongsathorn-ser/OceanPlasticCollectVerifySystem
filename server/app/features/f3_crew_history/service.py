@@ -14,7 +14,7 @@ from sqlmodel import Session, select
 from app.core.clock import thailand_day_start, thailand_month_start
 from app.core.rewards import crew_earnings
 from app.features.f1_accounts.models import User
-from app.features.f2_record_collection.models import STATUSES, Record, make_record_number
+from app.features.f2_record_collection.models import STATUSES, Photo, Record, RecordFlag, make_record_number
 from app.features.f3_crew_history.schemas import (
     CrewEarningsOut,
     CrewBoatWorkOut,
@@ -169,11 +169,20 @@ def get_record_detail(
 
     crew = db.get(User, record.crew_id)
     base = _to_record_item(db, record)
+    # CHG-004: second photo + evidence flags (only the photo id is read, not the image)
+    has_plastic = db.exec(
+        select(Photo.id).where(Photo.record_id == record.id, Photo.kind == "PLASTIC")
+    ).first() is not None
+    flags = db.exec(select(RecordFlag).where(RecordFlag.record_id == record.id)).all()
     return RecordDetailOut(
         **base.model_dump(),
         crew_id=record.crew_id,
         crew_name=crew.name if crew else None,
         created_at=record.created_at,
+        plastic_photo_url=f"/api/photos/{record.id}?kind=PLASTIC" if has_plastic else None,
+        flags=[{"flag": f.flag, "detail": f.detail} for f in flags],
+        auto_verified=record.auto_verified,
+        verified_rule=record.verified_rule,
     )
 
 

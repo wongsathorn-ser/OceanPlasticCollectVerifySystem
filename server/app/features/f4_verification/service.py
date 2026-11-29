@@ -9,7 +9,7 @@ from sqlmodel import Session, select
 from app.core.auto_verify import confirm_spot_check, reject_spot_check, reverse_record
 from app.core.clock import utc_now
 from app.features.f1_accounts.models import User
-from app.features.f2_record_collection.models import Record, make_record_number
+from app.features.f2_record_collection.models import Photo, Record, RecordFlag, make_record_number
 from app.features.f4_verification.schemas import VerificationRecordOut
 from app.features.f5_fleet_boats.models import Boat
 
@@ -28,6 +28,10 @@ def _record_out(db: Session, record: Record, crew: User | None = None) -> Verifi
         crew = db.get(User, record.crew_id)
     reviewer = db.get(User, record.reviewed_by) if record.reviewed_by is not None else None
     reverser = db.get(User, record.reversed_by) if record.reversed_by is not None else None
+    has_plastic = db.exec(
+        select(Photo.id).where(Photo.record_id == record.id, Photo.kind == "PLASTIC")
+    ).first() is not None
+    flags = db.exec(select(RecordFlag).where(RecordFlag.record_id == record.id)).all()
     return VerificationRecordOut(
         id=record.id,
         record_number=record.record_number or make_record_number(record.id),
@@ -52,6 +56,8 @@ def _record_out(db: Session, record: Record, crew: User | None = None) -> Verifi
         reversed_by=reverser.name if reverser else None,
         reversed_at=record.reversed_at,
         reversal_reason=record.reversal_reason,
+        plastic_photo_url=f"/api/photos/{record.id}?kind=PLASTIC" if has_plastic else None,
+        flags=[f"{f.flag}: {f.detail}" if f.detail else f.flag for f in flags],
     )
 
 

@@ -47,12 +47,23 @@ class RecordListItemOut(BaseModel):
     note: str | None = None
 
 
+class RecordFlagOut(BaseModel):
+    """CHG-004: an evidence warning on a record (e.g. DUPLICATE_PHOTO)."""
+
+    flag: str
+    detail: str | None = None
+
+
 class RecordDetailOut(RecordListItemOut):
     """Read-only collection record detail (FR-3.3)."""
 
     crew_id: int
     crew_name: str | None = None
     created_at: datetime | None = None
+    plastic_photo_url: str | None = None  # CHG-004: None for old one-photo records
+    flags: list[RecordFlagOut] = []  # CHG-004 evidence warnings
+    auto_verified: bool = False  # CHG-003
+    verified_rule: str | None = None  # CHG-003: the rule that passed
 
 
 class CrewBoatWorkOut(BaseModel):

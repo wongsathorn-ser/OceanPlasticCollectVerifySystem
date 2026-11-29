@@ -277,6 +277,36 @@ export default function CollectionRecordPage() {
               <div className="w-32 sm:w-40 h-2.5 bg-[#154149] rounded-full mt-4" />
             </div>
           )}
+
+          {/* CHG-004: second photo - the plastic before weighing */}
+          {record.plastic_photo_url && (
+            <div className="mt-5">
+              <h3 className="mb-2 text-sm font-semibold text-slate-700">{t('chg004_evidence.photo_plastic')}</h3>
+              <div className="h-64 sm:h-80 overflow-hidden rounded-2xl border border-slate-200 bg-slate-950">
+                <img src={record.plastic_photo_url} alt={t('chg004_evidence.photo_plastic')} className="h-full w-full object-contain" />
+              </div>
+            </div>
+          )}
+
+          {/* CHG-004: evidence warnings (e.g. duplicate photo) */}
+          {record.flags?.length > 0 && (
+            <div role="note" className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+              <p className="font-bold">{t('chg004_evidence.flagged')}</p>
+              <ul className="mt-1 list-disc pl-5">
+                {record.flags.map((flag, index) => (
+                  <li key={index}>{flag.detail || flag.flag}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {/* CHG-003: verified by the rule, not a person */}
+          {record.auto_verified && (
+            <div className="mt-5 rounded-xl border border-teal-200 bg-teal-50 p-4 text-sm text-teal-900">
+              <p className="font-bold">{t('chg003_auto_verify.auto_verified')}</p>
+              {record.verified_rule && <p className="mt-1">{t('chg003_auto_verify.rule_passed', { rule: record.verified_rule })}</p>}
+            </div>
+          )}
         </div>
 
         {/* Right Column: Details */}

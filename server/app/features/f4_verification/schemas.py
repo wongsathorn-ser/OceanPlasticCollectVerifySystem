@@ -40,6 +40,9 @@ class VerificationRecordOut(BaseModel):
     reversed_by: str | None = None
     reversed_at: datetime | None = None
     reversal_reason: str | None = None
+    # CHG-004 evidence: the plastic photo (None for old one-photo records) and warnings
+    plastic_photo_url: str | None = None
+    flags: list[str] = []  # e.g. "DUPLICATE_PHOTO: Same scale photo as REC-1012"
 
 
 class RejectIn(BaseModel):

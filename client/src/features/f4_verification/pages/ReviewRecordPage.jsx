@@ -197,6 +197,30 @@ export default function ReviewRecordPage() {
                 </p>
               </div>
             )}
+
+            {/* CHG-004: second photo - the plastic before weighing */}
+            {record.plasticPhotoUrl && (
+              <div className="mt-5">
+                <h3 className="mb-2 text-sm font-semibold text-[#294a52]">Plastic before weighing</h3>
+                <img
+                  src={record.plasticPhotoUrl}
+                  alt={`Plastic before weighing for ${record.recordNumber}`}
+                  className="max-h-[360px] w-full rounded-lg bg-[#0a3037] object-contain"
+                />
+              </div>
+            )}
+
+            {/* CHG-004: evidence warnings - check these before verifying */}
+            {record.flags?.length > 0 && (
+              <div role="note" className="mt-5 rounded-lg border border-[#f0d39a] bg-[#fff7e6] p-4 text-sm text-[#7a4b00]">
+                <p className="font-semibold">Evidence warnings - check before deciding</p>
+                <ul className="mt-1 list-disc pl-5">
+                  {record.flags.map((flag) => (
+                    <li key={flag}>{flag}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
         </section>
 
