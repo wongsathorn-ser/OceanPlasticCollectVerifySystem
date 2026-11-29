@@ -31,6 +31,15 @@ class VerificationRecordOut(BaseModel):
     reason: str | None = None
     reviewed_by: str | None = None
     reviewed_at: datetime | None = None
+    # CHG-003 auto-verification and spot-check
+    auto_verified: bool = False
+    verified_rule: str | None = None
+    spot_check: bool = False  # picked for a manual spot-check
+    spot_checked_at: datetime | None = None  # set when the spot-check is done
+    # CHG-002/003 reversal of a verified record (its reward is reversed too)
+    reversed_by: str | None = None
+    reversed_at: datetime | None = None
+    reversal_reason: str | None = None
 
 
 class RejectIn(BaseModel):
