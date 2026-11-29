@@ -1,3 +1,5 @@
+from datetime import date, datetime
+
 from pydantic import BaseModel, Field
 
 
@@ -70,3 +72,23 @@ class BoatPerformanceOut(BaseModel):
     crew: int
     material_breakdown: list[MaterialBreakdownItem]
     recent_records: list[RecentRecordOut]
+
+
+# ---------- CHG-002 reward rates (admin) ----------
+
+class RewardRateIn(BaseModel):
+    """A new rate. It never edits an old one; it applies from valid_from onwards."""
+
+    material: str  # one of MATERIALS (checked in the service)
+    rate_thb_per_kg: float = Field(gt=0)
+    valid_from: date  # Thailand date; today or later
+
+
+class RewardRateOut(BaseModel):
+    id: int
+    material: str
+    rate_thb_per_kg: float
+    valid_from: date
+    created_by: int | None
+    created_at: datetime
+    current: bool  # True = the rate paid for a load collected today

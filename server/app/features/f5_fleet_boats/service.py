@@ -5,12 +5,13 @@ Fleet and boat data is stored in PostgreSQL through SQLModel.
 Owner: Natthachaimongkol Chayopathum
 """
 
+from fastapi import HTTPException
 from sqlmodel import Session, select
 
-from app.core.clock import thailand_month_start, thailand_year_start
+from app.core.clock import thailand_month_start, thailand_year_start, to_thailand, utc_now
 from app.core.rewards import boat_payouts
-from app.features.f2_record_collection.models import Record
-from app.features.f5_fleet_boats.models import Boat
+from app.features.f2_record_collection.models import MATERIALS, Record
+from app.features.f5_fleet_boats.models import Boat, RewardRate
 
 
 def _period_start(period: str):
@@ -326,3 +327,46 @@ def get_boat_performance(
         "material_breakdown": material_breakdown,
         "recent_records": recent_records,
     }
+
+
+# ---------- CHG-002 reward rates (admin) ----------
+
+def list_reward_rates(db: Session) -> list[dict]:
+    """All rates, newest first per material. `current` marks the rate valid today (Thailand)."""
+    today = to_thailand(utc_now()).date()
+    rates = db.exec(select(RewardRate).order_by(RewardRate.material, RewardRate.valid_from.desc())).all()
+    current_ids = set()
+    for material in MATERIALS:
+        valid = [r for r in rates if r.material == material and r.valid_from <= today]
+        if valid:
+            current_ids.add(max(valid, key=lambda r: r.valid_from).id)
+    return [{**rate.model_dump(), "current": rate.id in current_ids} for rate in rates]
+
+
+def add_reward_rate(db: Session, rate_in, admin_id: int) -> dict:
+    """Add a new rate. Rules:
+    - material must be one of MATERIALS, rate > 0 (schema)
+    - valid_from must be today or later: a past date would change rewards
+      that crews have already seen for verified records
+    - only one rate per material and date (409)
+    """
+    if rate_in.material not in MATERIALS:
+        raise HTTPException(status_code=400, detail="Choose a valid material.")
+    today = to_thailand(utc_now()).date()
+    if rate_in.valid_from < today:
+        raise HTTPException(status_code=400, detail="A new rate must start today or later.")
+    existing = db.exec(
+        select(RewardRate).where(RewardRate.material == rate_in.material, RewardRate.valid_from == rate_in.valid_from)
+    ).first()
+    if existing:
+        raise HTTPException(status_code=409, detail="This material already has a rate starting on that date.")
+    rate = RewardRate(
+        material=rate_in.material,
+        rate_thb_per_kg=rate_in.rate_thb_per_kg,
+        valid_from=rate_in.valid_from,
+        created_by=admin_id,
+    )
+    db.add(rate)
+    db.commit()
+    db.refresh(rate)
+    return next(r for r in list_reward_rates(db) if r["id"] == rate.id)

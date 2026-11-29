@@ -6,6 +6,8 @@ Who may call what (spec section 3, checked with F1's dependencies):
     GET   /boats                 any signed-in user (crews pick a boat in F2)
     POST  /boats, PATCH /boats   ADMIN
     GET   /fleet/*               SPONSOR_MANAGEMENT
+    GET   /admin/reward-rates    ADMIN   CHG-002 list rates (current rate marked)
+    POST  /admin/reward-rates    ADMIN   CHG-002 add a rate from a date (today or later)
 
 Owner: Natthachaimongkol Chayopathum
 """
@@ -21,6 +23,8 @@ from .schemas import (
     BoatUpdate,
     BoatPerformanceOut,
     FleetSummaryOut,
+    RewardRateIn,
+    RewardRateOut,
 )
 
 from .service import (
@@ -29,6 +33,8 @@ from .service import (
     update_boat,
     get_fleet_summary,
     get_boat_performance,
+    list_reward_rates,
+    add_reward_rate,
 )
 
 
@@ -145,3 +151,27 @@ def fleet_boat(
         )
 
     return performance
+
+
+# ---------- CHG-002 reward rates (admin) ----------
+
+@router.get(
+    "/admin/reward-rates",
+    response_model=list[RewardRateOut],
+    dependencies=[Depends(require_role("ADMIN"))],
+)
+def get_reward_rates(db: SessionDep):
+    """All reward rates, newest first per material; `current` = valid today."""
+    return list_reward_rates(db)
+
+
+@router.post(
+    "/admin/reward-rates",
+    response_model=RewardRateOut,
+    status_code=201,
+    dependencies=[Depends(require_role("ADMIN"))],
+)
+def post_reward_rate(rate: RewardRateIn, admin: CurrentUser, db: SessionDep):
+    """Add a new rate for one material, valid from a date (today or later)."""
+    return add_reward_rate(db, rate, admin.id)
+
